@@ -51,6 +51,7 @@ export default function App() {
   const [showAcctModal, setShowAcctModal] = useState(false);
   const [curPwd, setCurPwd] = useState('');
   const [newPwd, setNewPwd] = useState('');
+  const [rescanning, setRescanning] = useState(false);
   const [tab, setTab] = useState('cinema'); // 'cinema' | 'folders' | 'history' | 'vault'
   const [historyItems, setHistoryItems] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -435,6 +436,37 @@ export default function App() {
             </button>
           )}
         </div>
+
+        <button
+          className="vault-chip"
+          disabled={rescanning}
+          onClick={async () => {
+            if (rescanning) return;
+            setRescanning(true);
+            try {
+              const r = await fetch('/api/rescan', { method: 'POST' });
+              if (r.ok) {
+                showToast('已触发片库扫描，正在更新内容...');
+                setTimeout(async () => {
+                  await refreshStatusAndHome();
+                  if (tab === 'folders') {
+                    const cur = crumbs[crumbs.length - 1];
+                    await loadFolder(cur?.fsPath || null, crumbs);
+                  }
+                  setRescanning(false);
+                }, 2800);
+              } else {
+                setRescanning(false);
+              }
+            } catch {
+              setRescanning(false);
+            }
+          }}
+          title="立即扫描硬盘新下载的电影和剧集"
+        >
+          <RefreshCw size={13} className={rescanning ? 'spin' : ''} />
+          <span className="hide-mobile">{rescanning ? '扫描中' : '扫描新片'}</span>
+        </button>
 
         {status.vaultUnlocked ? (
           <button className="vault-chip unlocked" onClick={handleQuickLockVault} title="点击立即上锁">

@@ -1204,6 +1204,12 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    if (p === '/api/rescan' && req.method === 'POST') {
+      await jfFetch('/Library/Refresh', { method: 'POST' });
+      itemCheckCache.clear();
+      return sendJson(res, 200, { ok: true });
+    }
+
     if (p === '/api/vault/rescan' && req.method === 'POST') {
       if (!isVaultUnlocked(req)) return sendJson(res, 403, { error: '需要先解锁保险箱' });
       await jfFetch('/Library/Refresh', { method: 'POST' });
